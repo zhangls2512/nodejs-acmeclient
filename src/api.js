@@ -479,9 +479,6 @@ function getChallengeKeyAuthorization({ challenge, accountKey }) {
 }
 async function getChallengeKeyAuthorizationEx({ directoryUrl, accountKey, authorization, type }) {
   const challenge = authorization.challenges.find(challenge => challenge.type == type)
-  if (type != 'dns-persist-01') {
-    return getChallengeKeyAuthorization(challenge, accountKey)
-  }
   if (type == 'dns-persist-01') {
     const arr = []
     arr.push(challenge['issuer-domain-names'][0])
@@ -494,6 +491,8 @@ async function getChallengeKeyAuthorizationEx({ directoryUrl, accountKey, author
       arr.push('policy=wildcard')
     }
     return arr.join(';')
+  } else {
+    return getChallengeKeyAuthorization(challenge, accountKey)
   }
 }
 async function respondChallenge({ directoryUrl, accountKey, challengeUrl }) {

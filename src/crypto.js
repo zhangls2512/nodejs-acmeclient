@@ -1,5 +1,6 @@
 const asn1js = require('asn1js')
 const crypto = require('crypto')
+const ipaddr = require('ipaddr.js')
 const net = require('net')
 const pkijs = require('pkijs')
 function generateRSAKeyPair(keybits = 2048) {
@@ -180,32 +181,21 @@ function generateCsr({ commonName, subjectAltName, privateKey }) {
   }
   const san = new asn1js.Sequence({
     value: subjectAltName.map(item => {
-      const ipversion = net.isIP(item)
-      if (ipversion == 0) {
+      if (net.isIP(item)) {
+        return new asn1js.Primitive({
+          idBlock: {
+            tagClass: 3,
+            tagNumber: 7
+          },
+          valueHex: Buffer.from(ipaddr.parse(item).toByteArray())
+        })
+      } else {
         return new asn1js.Primitive({
           idBlock: {
             tagClass: 3,
             tagNumber: 2
           },
           valueHex: Buffer.from(item)
-        })
-      }
-      if (ipversion == 4) {
-        return new asn1js.Primitive({
-          idBlock: {
-            tagClass: 3,
-            tagNumber: 7
-          },
-          valueHex: Buffer.from(item.split('.').map(item => Number(item)))
-        })
-      }
-      if (ipversion == 6) {
-        return new asn1js.Primitive({
-          idBlock: {
-            tagClass: 3,
-            tagNumber: 7
-          },
-          valueHex: ipv6buffer(item)
         })
       }
     })
@@ -334,18 +324,7 @@ function getCsrInfo(csrpem) {
           result.subjectAltName.push(Buffer.from(item.valueBlock.valueHexView).toString())
         }
         if (tag == 0x87) {
-          const iplength = item.valueBlock.valueHexView.length
-          if (iplength == 4) {
-            result.subjectAltName.push(item.valueBlock.valueHexView.join('.'))
-          }
-          if (iplength == 16) {
-            const ipvaluebuffer = Buffer.from(item.valueBlock.valueHexView)
-            const parts = []
-            for (let i = 0; i < 16; i += 2) {
-              parts.push(ipvaluebuffer.readUInt16BE(i).toString(16))
-            }
-            result.subjectAltName.push(parts.join(':').replace(/(^|:)(0:)+/g, '::').replace(/::+/g, '::'))
-          }
+          result.subjectAltName.push(ipaddr.fromByteArray(item.valueBlock.valueHexView).toString())
         }
       })
     }

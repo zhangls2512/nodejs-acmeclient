@@ -17,6 +17,7 @@
   "dependencies": {
     "asn1js": "latest",
     "axios": "latest",
+    "ipaddr.js": "latest",
     "pkijs": "latest"
   },
   "devDependencies": {
