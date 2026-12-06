@@ -15,6 +15,7 @@
   "type": "commonjs",
   "main": "index.js",
   "dependencies": {
+    "asn1js": "latest",
     "axios": "latest",
     "pkijs": "latest"
   },

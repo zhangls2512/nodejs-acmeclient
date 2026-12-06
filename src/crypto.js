@@ -1,3 +1,4 @@
+const asn1js = require('asn1js')
 const crypto = require('crypto')
 const net = require('net')
 const pkijs = require('pkijs')
@@ -97,83 +98,66 @@ function getKeyInfo(key) {
     }
   }
 }
-function oidtobuffer(oid) {
-  const parts = oid.split('.').map(item => Number(item))
-  let bytes = [parts[0] * 40 + parts[1]]
-  for (let i = 2; i < parts.length; i++) {
-    let item = parts[i]
-    const chunks = []
-    while (item > 0) {
-      chunks.unshift(item & 0x7f)
-      item >>= 7
-    }
-    for (let j = 0; j < chunks.length - 1; j++) {
-      chunks[j] |= 0x80
-    }
-    bytes = bytes.concat(chunks)
-  }
-  return Buffer.from(bytes)
-}
 function generateCsr({ commonName, subjectAltName, privateKey }) {
   const commonname = commonName || subjectAltName[0]
   if (commonname && !subjectAltName.includes(commonname)) {
     subjectAltName.unshift(commonname)
   }
   let sigalg
-  let sigalgoid = Buffer.from('')
+  let sigalgoid = ''
   const keyinfo = getKeyInfo(privateKey)
   if (keyinfo.keyType == 'RSA') {
     sigalg = 'sha256'
-    sigalgoid = oidtobuffer('1.2.840.113549.1.1.11')
+    sigalgoid = '1.2.840.113549.1.1.11'
   }
   if (keyinfo.keyType == 'ECDSA') {
     if (keyinfo.curveName == 'prime256v1') {
       sigalg = 'sha256'
-      sigalgoid = oidtobuffer('1.2.840.10045.4.3.2')
+      sigalgoid = '1.2.840.10045.4.3.2'
     }
     if (keyinfo.curveName == 'secp384r1') {
       sigalg = 'sha384'
-      sigalgoid = oidtobuffer('1.2.840.10045.4.3.3')
+      sigalgoid = '1.2.840.10045.4.3.3'
     }
     if (keyinfo.curveName == 'secp521r1') {
       sigalg = 'sha512'
-      sigalgoid = oidtobuffer('1.2.840.10045.4.3.4')
+      sigalgoid = '1.2.840.10045.4.3.4'
     }
   }
   if (keyinfo.keyType == 'MLDSA') {
     if (keyinfo.dimension == 44) {
-      sigalgoid = oidtobuffer('2.16.840.1.101.3.4.3.17')
+      sigalgoid = '2.16.840.1.101.3.4.3.17'
     }
     if (keyinfo.dimension == 65) {
-      sigalgoid = oidtobuffer('2.16.840.1.101.3.4.3.18')
+      sigalgoid = '2.16.840.1.101.3.4.3.18'
     }
     if (keyinfo.dimension == 87) {
-      sigalgoid = oidtobuffer('2.16.840.1.101.3.4.3.19')
+      sigalgoid = '2.16.840.1.101.3.4.3.19'
     }
   }
   const publickey = crypto.createPublicKey(privateKey).export({
     type: 'spki',
     format: 'der'
   })
-  function asn1node(tag, value) {
-    const tagbuf = Buffer.from([tag])
-    let lengthbuf
-    const length = value.length
-    if (length <= 127) {
-      lengthbuf = Buffer.from([length])
-    } else {
-      const tempbytes = []
-      let templength = length
-      while (templength > 0) {
-        tempbytes.unshift(templength & 0xff)
-        templength >>= 8
-      }
-      lengthbuf = Buffer.concat([Buffer.from([0x80 | tempbytes.length]), Buffer.from(tempbytes)])
-    }
-    return Buffer.concat([tagbuf, lengthbuf, value])
-  }
-  const subject = asn1node(0x30, asn1node(0x31, asn1node(0x30, Buffer.concat([asn1node(0x06, oidtobuffer('2.5.4.3')), asn1node(0x0c, Buffer.from(commonname))]))))
-  const sans = []
+  const subject = new asn1js.Sequence({
+    value: [
+      new asn1js.Set({
+        value: [
+          new asn1js.Sequence({
+            value: [
+              new asn1js.ObjectIdentifier({
+                value: '2.5.4.3'
+              }),
+              new asn1js.Utf8String({
+                value: commonname
+              })
+            ]
+          })
+        ]
+      })
+    ]
+  })
+  const spki = asn1js.fromBER(publickey).result
   function ipv6buffer(ip) {
     const result = Buffer.alloc(16)
     let fullparts = []
@@ -194,24 +178,94 @@ function generateCsr({ commonName, subjectAltName, privateKey }) {
     }
     return result
   }
-  subjectAltName.forEach(name => {
-    const ipversion = net.isIP(name)
-    if (ipversion == 0) {
-      sans.push(asn1node(0x82, Buffer.from(name)))
-    }
-    if (ipversion == 4) {
-      sans.push(asn1node(0x87, Buffer.from(name.split('.').map(item => Number(item)))))
-    }
-    if (ipversion == 6) {
-      sans.push(asn1node(0x87, ipv6buffer(name)))
-    }
+  const san = new asn1js.Sequence({
+    value: subjectAltName.map(item => {
+      const ipversion = net.isIP(item)
+      if (ipversion == 0) {
+        return new asn1js.Primitive({
+          idBlock: {
+            tagClass: 3,
+            tagNumber: 2
+          },
+          valueHex: Buffer.from(item)
+        })
+      }
+      if (ipversion == 4) {
+        return new asn1js.Primitive({
+          idBlock: {
+            tagClass: 3,
+            tagNumber: 7
+          },
+          valueHex: Buffer.from(item.split('.').map(item => Number(item)))
+        })
+      }
+      if (ipversion == 6) {
+        return new asn1js.Primitive({
+          idBlock: {
+            tagClass: 3,
+            tagNumber: 7
+          },
+          valueHex: ipv6buffer(item)
+        })
+      }
+    })
   })
-  const attributes = asn1node(0xa0, asn1node(0x30, Buffer.concat([asn1node(0x06, oidtobuffer('1.2.840.113549.1.9.14')), asn1node(0x31, asn1node(0x30, asn1node(0x30, Buffer.concat([asn1node(0x06, oidtobuffer('2.5.29.17')), asn1node(0x04, asn1node(0x30, Buffer.concat(sans)))]))))])))
-  const version = asn1node(0x02, Buffer.from([0x00]))
-  const csi = asn1node(0x30, Buffer.concat([version, subject, publickey, attributes]))
-  const signature = crypto.sign(sigalg, csi, privateKey)
-  const csrder = asn1node(0x30, Buffer.concat([csi, asn1node(0x30, asn1node(0x06, sigalgoid)), asn1node(0x03, Buffer.concat([Buffer.from([0x00]), signature]))]))
-  return '-----BEGIN CERTIFICATE REQUEST-----\n' + csrder.toString('base64').match(/.{1,64}/g).join('\n') + '\n-----END CERTIFICATE REQUEST-----'
+  const sanext = new asn1js.Sequence({
+    value: [
+      new asn1js.ObjectIdentifier({
+        value: '2.5.29.17'
+      }),
+      new asn1js.OctetString({
+        valueHex: san.toBER()
+      })
+    ]
+  })
+  const attr = new asn1js.Sequence({
+    value: [
+      new asn1js.ObjectIdentifier({
+        value: '1.2.840.113549.1.9.14'
+      }),
+      new asn1js.Set({
+        value: [
+          new asn1js.Sequence({
+            value: [sanext]
+          })
+        ]
+      })
+    ]
+  })
+  const cri = new asn1js.Sequence({
+    value: [
+      new asn1js.Integer({
+        value: 0
+      }),
+      subject,
+      spki,
+      new asn1js.Constructed({
+        idBlock: {
+          tagClass: 3,
+          tagNumber: 0
+        },
+        value: [attr]
+      })
+    ]
+  })
+  const csr = new asn1js.Sequence({
+    value: [
+      cri,
+      new asn1js.Sequence({
+        value: [
+          new asn1js.ObjectIdentifier({
+            value: sigalgoid
+          })
+        ]
+      }),
+      new asn1js.BitString({
+        valueHex: crypto.sign(sigalg, cri.toBER(), privateKey)
+      })
+    ]
+  })
+  return '-----BEGIN CERTIFICATE REQUEST-----\n' + Buffer.from(csr.toBER()).toString('base64') + '\n-----END CERTIFICATE REQUEST-----'
 }
 function getCsrInfo(csrpem) {
   const csrder = Buffer.from(csrpem.replace(/-----BEGIN CERTIFICATE REQUEST-----/g, '').replace(/-----END CERTIFICATE REQUEST-----/g, '').replace(/\s/g, ''), 'base64')
@@ -260,95 +314,40 @@ function getCsrInfo(csrpem) {
     '2.16.840.1.101.3.4.3.18': 'ML-DSA-65',
     '2.16.840.1.101.3.4.3.19': 'ML-DSA-87'
   }
-  const oidhexmap = {}
-  Object.keys(oidmap).forEach(oid => {
-    oidhexmap[oidtobuffer(oid).toString('hex')] = oidmap[oid]
-  })
-  function readnode(buffer, offset) {
-    let ptr = offset
-    const tag = buffer[ptr++]
-    let length = buffer[ptr++]
-    if (length & 0x80) {
-      const lenbytes = length & 0x7f
-      length = 0
-      for (let i = 0; i < lenbytes; i++) {
-        length = (length << 8) | buffer[ptr++]
-      }
-    }
-    const valuestart = ptr
-    const valueend = ptr + length
-    return {
-      tag: tag,
-      length: length,
-      value: buffer.subarray(valuestart, valueend),
-      raw: buffer.subarray(offset, valueend),
-      nextoffset: valueend
-    }
+  const asn1res = asn1js.fromBER(csrder)
+  const subject = asn1res.result.valueBlock.value[0].valueBlock.value[1].valueBlock.value
+  const cn = subject.find(item => item.valueBlock.value[0].valueBlock.value[0].valueBlock.toString() == '2.5.4.3')
+  if (cn) {
+    result.commonName = cn.valueBlock.value[0].valueBlock.value[1].valueBlock.value
   }
-  const root = readnode(csrder, 0)
-  const csi = readnode(root.value, 0)
-  result.signatureAlgorithm = oidhexmap[readnode(readnode(root.value, csi.nextoffset).value, 0).value.toString('hex')]
-  const subject = readnode(csi.value, readnode(csi.value, 0).nextoffset)
-  const spki = readnode(csi.value, subject.nextoffset)
-  result.publicKey = '-----BEGIN PUBLIC KEY-----\n' + spki.raw.toString('base64').match(/.{1,64}/g).join('\n') + '\n-----END PUBLIC KEY-----'
-  let subptr = 0
-  while (subptr < subject.value.length) {
-    const node = readnode(subject.value, subptr)
-    if (node.tag == 0x31 || node.tag == 0x30) {
-      let innerptr = 0
-      while (innerptr < node.value.length) {
-        const innernode = readnode(node.value, innerptr)
-        if (innernode.tag == 0x30) {
-          const oidnode = readnode(innernode.value, 0)
-          if (oidnode.tag == 0x06 && oidnode.value.toString('hex') == oidtobuffer('2.5.4.3').toString('hex')) {
-            const valnode = readnode(innernode.value, oidnode.nextoffset)
-            result.commonName = valnode.value.toString()
-          }
+  result.publicKey = '-----BEGIN PUBLIC KEY-----\n' + Buffer.from(asn1res.result.valueBlock.value[0].valueBlock.value[2].valueBeforeDecodeView).toString('base64') + '\n-----END PUBLIC KEY-----'
+  const sigalgoid = asn1res.result.valueBlock.value[1].valueBlock.value[0].valueBlock.toString()
+  result.signatureAlgorithm = oidmap[sigalgoid] || sigalgoid
+  const extattr = asn1res.result.valueBlock.value[0].valueBlock.value[3].valueBlock.value.find(item => item.valueBlock.value[0].valueBlock.toString() == '1.2.840.113549.1.9.14')
+  if (extattr) {
+    const ext = extattr.valueBlock.value[1].valueBlock.value[0].valueBlock.value[0].valueBlock.value
+    const sanindex = ext.findIndex(item => item.valueBlock.toString() == '2.5.29.17')
+    if (sanindex != -1) {
+      ext[sanindex + 1].valueBlock.value[0].valueBlock.value.forEach(item => {
+        const tag = item.valueBeforeDecodeView[0]
+        if (tag == 0x82) {
+          result.subjectAltName.push(Buffer.from(item.valueBlock.valueHexView).toString())
         }
-        innerptr = innernode.nextoffset
-      }
-    }
-    subptr = node.nextoffset
-  }
-  if (spki.nextoffset < csi.value.length) {
-    const attributes = readnode(csi.value, spki.nextoffset)
-    let attrptr = 0
-    while (attrptr < attributes.value.length) {
-      const attrnode = readnode(attributes.value, attrptr)
-      if (attrnode.tag == 0x30) {
-        const oidnode = readnode(attrnode.value, 0)
-        if (oidnode.tag == 0x06 && oidnode.value.toString('hex') == oidtobuffer('1.2.840.113549.1.9.14').toString('hex')) {
-          const setnode = readnode(attrnode.value, oidnode.nextoffset)
-          const seqnode = readnode(setnode.value, 0)
-          const subseqnode = readnode(seqnode.value, 0)
-          const extoidnode = readnode(subseqnode.value, 0)
-          if (extoidnode.tag == 0x06 && extoidnode.value.toString('hex') == oidtobuffer('2.5.29.17').toString('hex')) {
-            const octetnode = readnode(subseqnode.value, extoidnode.nextoffset)
-            const sanseq = readnode(octetnode.value, 0)
-            let sanptr = 0
-            while (sanptr < sanseq.value.length) {
-              const sanitem = readnode(sanseq.value, sanptr)
-              if (sanitem.tag == 0x82) {
-                result.subjectAltName.push(sanitem.value.toString())
-              }
-              if (sanitem.tag == 0x87) {
-                if (sanitem.length == 4) {
-                  result.subjectAltName.push(Array.from(sanitem.value).join('.'))
-                }
-                if (sanitem.length == 16) {
-                  const parts = []
-                  for (let i = 0; i < 16; i += 2) {
-                    parts.push(sanitem.value.readUInt16BE(i).toString(16))
-                  }
-                  result.subjectAltName.push(parts.join(':').replace(/(^|:)(0:)+/g, '::').replace(/::+/g, '::'))
-                }
-              }
-              sanptr = sanitem.nextoffset
+        if (tag == 0x87) {
+          const iplength = item.valueBlock.valueHexView.length
+          if (iplength == 4) {
+            result.subjectAltName.push(item.valueBlock.valueHexView.join('.'))
+          }
+          if (iplength == 16) {
+            const ipvaluebuffer = Buffer.from(item.valueBlock.valueHexView)
+            const parts = []
+            for (let i = 0; i < 16; i += 2) {
+              parts.push(ipvaluebuffer.readUInt16BE(i).toString(16))
             }
+            result.subjectAltName.push(parts.join(':').replace(/(^|:)(0:)+/g, '::').replace(/::+/g, '::'))
           }
         }
-      }
-      attrptr = attrnode.nextoffset
+      })
     }
   }
   return result
