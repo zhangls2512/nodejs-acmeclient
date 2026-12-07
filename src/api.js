@@ -433,6 +433,7 @@ async function getOrderCertificateEx(orderUrl) {
               value: '',
               retryAfter: res.headers['retry-after']
             })
+            allready = false
           }
           return
         }

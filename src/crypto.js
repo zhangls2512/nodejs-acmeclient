@@ -189,15 +189,14 @@ function generateCsr({ commonName, subjectAltName, privateKey }) {
           },
           valueHex: Buffer.from(ipaddr.parse(item).toByteArray())
         })
-      } else {
-        return new asn1js.Primitive({
-          idBlock: {
-            tagClass: 3,
-            tagNumber: 2
-          },
-          valueHex: Buffer.from(item)
-        })
       }
+      return new asn1js.Primitive({
+        idBlock: {
+          tagClass: 3,
+          tagNumber: 2
+        },
+        valueHex: Buffer.from(item)
+      })
     })
   })
   const sanext = new asn1js.Sequence({
