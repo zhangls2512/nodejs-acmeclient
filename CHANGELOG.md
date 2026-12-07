@@ -1,3 +1,5 @@
+**v1.3.2（2026.12.7）**  
+1.`F` 修复`api`模块`getOrderCertificateEx`方法返回值`allReady`字段可能错误  
 **v1.3.1（2026.11.24）**  
 1.`U` `api`模块`getOrderCertificateEx`方法`certificates`数组元素对象新增`retryAfter`字段  
 2.`F` `api`模块`updateAccountKey`、`crypto`模块`getCsrInfo`方法未支持`MLDSA`类型密钥  
