@@ -159,26 +159,6 @@ function generateCsr({ commonName, subjectAltName, privateKey }) {
     ]
   })
   const spki = asn1js.fromBER(publickey).result
-  function ipv6buffer(ip) {
-    const result = Buffer.alloc(16)
-    let fullparts = []
-    const parts = ip.split(':')
-    const emptyindex = parts.indexOf('')
-    if (emptyindex != -1) {
-      const left = parts.slice(0, emptyindex).filter(item => item)
-      const right = parts.slice(emptyindex + 1).filter(item => item)
-      const missingcount = 8 - (left.length + right.length)
-      const middle = new Array(missingcount).fill('0')
-      fullparts = left.concat(middle).concat(right)
-    } else {
-      fullparts = parts
-    }
-    for (let i = 0; i < 8; i++) {
-      const val = parseInt(fullparts[i], 16) || 0
-      result.writeUInt16BE(val, i * 2)
-    }
-    return result
-  }
   const san = new asn1js.Sequence({
     value: subjectAltName.map(item => {
       if (net.isIP(item)) {
