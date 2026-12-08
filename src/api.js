@@ -6,6 +6,8 @@ const pkg = require('../package.json')
 function hexbase64url(data) {
   return Buffer.from(data, 'hex').toString('base64url')
 }
+let directoryres = null
+let getAccountUrlRemoveDirectoryCache = true
 async function getRequest(url) {
   try {
     const res = await axios.get(url, {
@@ -25,7 +27,7 @@ async function getRequest(url) {
     throw err
   }
 }
-async function apiRequest({ apiUrl, apiName, directoryUrl, privateKey, payload, jwk = false }) {
+async function apiRequest({ apiUrl, apiName, directoryUrl, privateKey, payload, jwk = false, accountUrl, removeDirectoryCache = true }) {
   try {
     let alg = ''
     let sigalg
@@ -51,7 +53,9 @@ async function apiRequest({ apiUrl, apiName, directoryUrl, privateKey, payload, 
     if (keyinfo.keyType == 'MLDSA') {
       alg = 'ML-DSA-' + keyinfo.dimension
     }
-    const directoryres = await getRequest(directoryUrl)
+    if (!directoryres) {
+      directoryres = await getRequest(directoryUrl)
+    }
     let apiurl
     if (apiUrl) {
       apiurl = apiUrl
@@ -73,11 +77,15 @@ async function apiRequest({ apiUrl, apiName, directoryUrl, privateKey, payload, 
         format: 'jwk'
       })
     } else {
-      const accounturl = await getAccountUrl({
-        directoryUrl: directoryUrl,
-        accountKey: privateKey
-      })
-      protected.kid = accounturl
+      if (accountUrl) {
+        protected.kid = accountUrl
+      } else {
+        getAccountUrlRemoveDirectoryCache = false
+        protected.kid = await getAccountUrl({
+          directoryUrl: directoryUrl,
+          accountKey: privateKey
+        })
+      }
     }
     const encodedprotected = Buffer.from(JSON.stringify(protected)).toString('base64url')
     const encodedpayload = Buffer.from(JSON.stringify(payload)).toString('base64url')
@@ -103,8 +111,12 @@ async function apiRequest({ apiUrl, apiName, directoryUrl, privateKey, payload, 
     if (response.headers.location) {
       res.locationUrl = response.headers.location
     }
+    if (removeDirectoryCache) {
+      directoryres = null
+    }
     return res
   } catch (err) {
+    directoryres = null
     if (err.response) {
       const error = err.response.data
       if (err.response.headers['retry-after']) {
@@ -132,7 +144,7 @@ async function newAccount({ directoryUrl, accountKey, contact, eabMacKey, eabKey
       payload.contact = contact
     }
     if (eabMacKey && eabKeyId) {
-      const directoryres = await getRequest(directoryUrl)
+      directoryres = await getRequest(directoryUrl)
       const encodedprotected = Buffer.from(JSON.stringify({
         alg: 'HS256',
         kid: eabKeyId,
@@ -161,6 +173,8 @@ async function newAccount({ directoryUrl, accountKey, contact, eabMacKey, eabKey
     }
   } catch (err) {
     throw err
+  } finally {
+    directoryres = null
   }
 }
 async function getAccountUrl({ directoryUrl, accountKey }) {
@@ -172,11 +186,14 @@ async function getAccountUrl({ directoryUrl, accountKey }) {
       payload: {
         onlyReturnExisting: true
       },
-      jwk: true
+      jwk: true,
+      removeDirectoryCache: getAccountUrlRemoveDirectoryCache
     })
     return res.locationUrl
   } catch (err) {
     throw err
+  } finally {
+    getAccountUrlRemoveDirectoryCache = true
   }
 }
 async function getAccountInfo({ directoryUrl, accountKey }) {
@@ -227,12 +244,13 @@ async function updateAccountKey({ directoryUrl, accountKey, newAccountKey }) {
     const newjwk = nodecrypto.createPublicKey(newAccountKey).export({
       format: 'jwk'
     })
-    const directoryres = await getRequest(directoryUrl)
+    directoryres = await getRequest(directoryUrl)
     const protected = Buffer.from(JSON.stringify({
       alg: alg,
       jwk: newjwk,
       url: directoryres.keyChange
     })).toString('base64url')
+    getAccountUrlRemoveDirectoryCache = false
     const accounturl = await getAccountUrl({
       directoryUrl: directoryUrl,
       accountKey: accountKey
@@ -244,6 +262,7 @@ async function updateAccountKey({ directoryUrl, accountKey, newAccountKey }) {
     await apiRequest({
       apiName: 'keyChange',
       directoryUrl: directoryUrl,
+      accountUrl: accounturl,
       privateKey: accountKey,
       payload: {
         protected: protected,
@@ -256,10 +275,13 @@ async function updateAccountKey({ directoryUrl, accountKey, newAccountKey }) {
     })
   } catch (err) {
     throw err
+  } finally {
+    directoryres = null
   }
 }
 async function updateAccountContact({ directoryUrl, accountKey, contact }) {
   try {
+    getAccountUrlRemoveDirectoryCache = false
     const accounturl = await getAccountUrl({
       directoryUrl: directoryUrl,
       accountKey: accountKey
@@ -267,6 +289,7 @@ async function updateAccountContact({ directoryUrl, accountKey, contact }) {
     await apiRequest({
       apiUrl: accounturl,
       directoryUrl: directoryUrl,
+      accountUrl: accounturl,
       privateKey: accountKey,
       payload: {
         contact: contact
@@ -278,6 +301,7 @@ async function updateAccountContact({ directoryUrl, accountKey, contact }) {
 }
 async function deactivateAccount({ directoryUrl, accountKey }) {
   try {
+    getAccountUrlRemoveDirectoryCache = false
     const accounturl = await getAccountUrl({
       directoryUrl: directoryUrl,
       accountKey: accountKey
@@ -285,6 +309,7 @@ async function deactivateAccount({ directoryUrl, accountKey }) {
     await apiRequest({
       apiUrl: accounturl,
       directoryUrl: directoryUrl,
+      accountUrl: accounturl,
       privateKey: accountKey,
       payload: {
         status: 'deactivated'
