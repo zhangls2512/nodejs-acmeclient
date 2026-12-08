@@ -1,3 +1,5 @@
+**v1.3.3（2026.12.8）**  
+1.`F` 修复`api`模块`getOrderCertificate`方法会异常  
 **v1.3.2（2026.12.7）**  
 1.`F` 修复`api`模块`getOrderCertificateEx`方法返回值`allReady`字段可能错误  
 **v1.3.1（2026.11.24）**  

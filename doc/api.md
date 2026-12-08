@@ -1,4 +1,4 @@
-对象数据结构请参考[RFC 8555](https://datatracker.ietf.org/doc/html/rfc8555)、[ARI](https://datatracker.ietf.org/doc/draft-ietf-acme-ari)、[profile](https://datatracker.ietf.org/doc/draft-aaron-acme-profiles)。  
+对象数据结构请参考[RFC8555](https://www.rfc-editor.org/info/rfc8555)、[RFC9773](https://www.rfc-editor.org/info/rfc9773)、[Profiles](https://www.ietf.org/archive/id/draft-ietf-acme-profiles-03.html)。  
 **1.获取ACME目录元数据（可能含有CA服务条款网址、订单支持的profile配置文件名列表）**  
 英文名：getDirectoryMeta `异步`  
 输入参数：`string` ACME目录URL，必需  

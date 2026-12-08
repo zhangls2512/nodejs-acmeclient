@@ -386,7 +386,7 @@ async function finalizeOrder({ directoryUrl, accountKey, orderUrl, csr }) {
 async function getOrderCertificate(orderUrl) {
   try {
     const res = await getOrderCertificateEx(orderUrl)
-    return res.certificates.filter(item => !item.retryAfter).map(item.value)
+    return res.certificates.filter(item => !item.retryAfter).map(item => item.value)
   } catch (err) {
     throw err
   }
