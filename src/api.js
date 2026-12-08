@@ -254,7 +254,6 @@ async function updateAccountKey({ directoryUrl, accountKey, newAccountKey }) {
         }).toString('base64url')
       }
     })
-    return 'success'
   } catch (err) {
     throw err
   }
@@ -273,7 +272,6 @@ async function updateAccountContact({ directoryUrl, accountKey, contact }) {
         contact: contact
       }
     })
-    return 'success'
   } catch (err) {
     throw err
   }
@@ -292,7 +290,6 @@ async function deactivateAccount({ directoryUrl, accountKey }) {
         status: 'deactivated'
       }
     })
-    return 'success'
   } catch (err) {
     throw err
   }
@@ -372,13 +369,7 @@ async function finalizeOrder({ directoryUrl, accountKey, orderUrl, csr }) {
         csr: Buffer.from(csrout, 'base64').toString('base64url')
       }
     })
-    const result = {
-      status: 'success'
-    }
-    if (res.retryAfter) {
-      result.retryAfter = res.retryAfter
-    }
-    return result
+    return res.retryAfter
   } catch (err) {
     throw err
   }
@@ -458,7 +449,6 @@ async function deactivateAuthorization({ directoryUrl, accountKey, authorization
         status: 'deactivated'
       }
     })
-    return 'success'
   } catch (err) {
     throw err
   }
@@ -504,13 +494,7 @@ async function respondChallenge({ directoryUrl, accountKey, challengeUrl }) {
       privateKey: accountKey,
       payload: {}
     })
-    const result = {
-      status: 'success'
-    }
-    if (res.retryAfter) {
-      result.retryAfter = res.retryAfter
-    }
-    return result
+    return res.retryAfter
   } catch (err) {
     throw err
   }
@@ -540,7 +524,6 @@ async function revokeCertificate({ directoryUrl, accountKey, certificateKey, cer
         privateKey: accountKey,
         payload: payload
       })
-      return 'success'
     }
     if (certificateKey) {
       await apiRequest({
@@ -550,7 +533,6 @@ async function revokeCertificate({ directoryUrl, accountKey, certificateKey, cer
         payload: payload,
         jwk: true
       })
-      return 'success'
     }
   } catch (err) {
     throw err

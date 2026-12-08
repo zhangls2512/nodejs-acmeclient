@@ -8,6 +8,6 @@
 |type|string|是|挑战类型，合法值有`http-01`、`dns-01`|
 
 成功输出参数  
-（1）验证成功：`string` `'success'`  
-（2）验证失败：`string` `'fail'`  
+（1）验证成功：`boolean` `true`  
+（2）验证失败：`boolean` `false`  
 失败输出参数：`object` `axios`或`dns`返回的完整错误信息

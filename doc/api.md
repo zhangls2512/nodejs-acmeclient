@@ -64,7 +64,7 @@
 |newAccountKey|string|是|新账户私钥（pem格式）|
 
 输出参数  
-（1）成功：`string` `'success'`  
+（1）成功：无  
 （2）HTTP(S)请求失败  
 `err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
 `err.response`不存在：`object` `axios`返回的完整错误信息  
@@ -78,7 +78,7 @@
 |contact|array|是|新联系方式，示例：`['mailto:example@example.com']`|
 
 输出参数  
-（1）成功：`string` `'success'`  
+（1）成功：无  
 （2）HTTP(S)请求失败  
 `err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
 `err.response`不存在：`object` `axios`返回的完整错误信息  
@@ -91,7 +91,7 @@
 |accountKey|string|是|账户私钥（pem格式）|
 
 输出参数  
-（1）成功：`string` `'success'`  
+（1）成功：无  
 （2）HTTP(S)请求失败  
 `err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
 `err.response`不存在：`object` `axios`返回的完整错误信息  
@@ -145,12 +145,7 @@
 |csr|string|是|CSR（pem格式）|
 
 输出参数  
-（1）成功
-|名|类型|必有|说明|
-|---|---|---|---|
-|status|string|是|状态（`'success'`）|
-|retryAfter|number|否|重试等待时间（单位：秒）|
-
+（1）成功`string` 重试等待时间（单位：秒）或无（无需重试）  
 （2）HTTP(S)请求失败  
 `err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
 `err.response`不存在：`object` `axios`返回的完整错误信息  
@@ -192,7 +187,7 @@
 |authorizationUrl|string|是|授权URL（订单信息对象中属性`authorizations`值的元素）|
 
 输出参数  
-（1）成功：`string` `'success'`  
+（1）成功：无  
 （2）HTTP(S)请求失败  
 `err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
 `err.response`不存在：`object` `axios`返回的完整错误信息  
@@ -226,12 +221,7 @@
 |challengeUrl|string|是|挑战URL（挑战信息对象中属性`url`值）|
 
 输出参数  
-（1）成功
-|名|类型|必有|说明|
-|---|---|---|---|
-|status|string|是|状态（`'success'`）|
-|retryAfter|number|否|重试等待时间（单位：秒）|
-
+（1）成功：`string` 重试等待时间（单位：秒）或无（无需重试）  
 （2）HTTP(S)请求失败  
 `err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
 `err.response`不存在：`object` `axios`返回的完整错误信息  
@@ -260,7 +250,7 @@
 |reason|number|否|吊销原因数字代码|
 
 输出参数  
-（1）成功：`string` `'success'`  
+（1）成功：无  
 （2）HTTP(S)请求失败  
 `err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
 `err.response`不存在：`object` `axios`返回的完整错误信息

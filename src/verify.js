@@ -17,9 +17,9 @@ async function verify({ authorization, accountKey, type }) {
         }
       })
       if (res.data == keyauthorization) {
-        return 'success'
+        return true
       }
-      return 'fail'
+      return false
     }
     if (type == 'dns-01') {
       async function getcname(domain) {
@@ -36,9 +36,9 @@ async function verify({ authorization, accountKey, type }) {
       const finaldomain = await getcname('_acme-challenge.' + domain)
       const txts = await dns.promises.resolveTxt(finaldomain)
       if (txts.flat().includes(keyauthorization)) {
-        return 'success'
+        return true
       }
-      return 'fail'
+      return false
     }
   } catch (err) {
     throw err
