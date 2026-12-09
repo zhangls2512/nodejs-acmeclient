@@ -7,6 +7,7 @@ function hexbase64url(data) {
   return Buffer.from(data, 'hex').toString('base64url')
 }
 let directoryres = null
+let nonce = ''
 let getAccountUrlRemoveDirectoryCache = true
 async function getRequest(url) {
   try {
@@ -81,12 +82,17 @@ async function apiRequest({ apiUrl, apiName, directoryUrl, privateKey, payload, 
         })
       }
     }
-    const nonceres = await axios.head(directoryres.newNonce, {
-      headers: {
-        'User-Agent': pkg.name + '/' + pkg.version
-      }
-    })
-    protected.nonce = nonceres.headers['replay-nonce']
+    if (nonce) {
+      protected.nonce = nonce
+      nonce = ''
+    } else {
+      const nonceres = await axios.head(directoryres.newNonce, {
+        headers: {
+          'User-Agent': pkg.name + '/' + pkg.version
+        }
+      })
+      protected.nonce = nonceres.headers['replay-nonce']
+    }
     const encodedprotected = Buffer.from(JSON.stringify(protected)).toString('base64url')
     const encodedpayload = Buffer.from(JSON.stringify(payload)).toString('base64url')
     const response = await axios.post(apiurl, {
@@ -102,6 +108,9 @@ async function apiRequest({ apiUrl, apiName, directoryUrl, privateKey, payload, 
         'User-Agent': pkg.name + '/' + pkg.version
       }
     })
+    if (response.headers['replay-nonce']) {
+      nonce = response.headers['replay-nonce']
+    }
     const res = {
       data: response.data
     }
@@ -169,6 +178,7 @@ async function newAccount({ directoryUrl, accountKey, contact, eabMacKey, eabKey
     }
   } finally {
     directoryres = null
+    nonce = ''
   }
 }
 async function getAccountUrl({ directoryUrl, accountKey }) {
@@ -186,19 +196,24 @@ async function getAccountUrl({ directoryUrl, accountKey }) {
     return res.locationUrl
   } finally {
     getAccountUrlRemoveDirectoryCache = true
+    nonce = ''
   }
 }
 async function getAccountInfo({ directoryUrl, accountKey }) {
-  const res = await apiRequest({
-    apiName: 'newAccount',
-    directoryUrl: directoryUrl,
-    privateKey: accountKey,
-    payload: {
-      onlyReturnExisting: true
-    },
-    jwk: true
-  })
-  return res.data
+  try {
+    const res = await apiRequest({
+      apiName: 'newAccount',
+      directoryUrl: directoryUrl,
+      privateKey: accountKey,
+      payload: {
+        onlyReturnExisting: true
+      },
+      jwk: true
+    })
+    return res.data
+  } finally {
+    nonce = ''
+  }
 }
 async function updateAccountKey({ directoryUrl, accountKey, newAccountKey }) {
   try {
@@ -263,79 +278,92 @@ async function updateAccountKey({ directoryUrl, accountKey, newAccountKey }) {
     })
   } finally {
     directoryres = null
+    nonce = ''
   }
 }
 async function updateAccountContact({ directoryUrl, accountKey, contact }) {
-  getAccountUrlRemoveDirectoryCache = false
-  const accounturl = await getAccountUrl({
-    directoryUrl: directoryUrl,
-    accountKey: accountKey
-  })
-  await apiRequest({
-    apiUrl: accounturl,
-    directoryUrl: directoryUrl,
-    accountUrl: accounturl,
-    privateKey: accountKey,
-    payload: {
-      contact: contact
-    }
-  })
+  try {
+    getAccountUrlRemoveDirectoryCache = false
+    const accounturl = await getAccountUrl({
+      directoryUrl: directoryUrl,
+      accountKey: accountKey
+    })
+    await apiRequest({
+      apiUrl: accounturl,
+      directoryUrl: directoryUrl,
+      accountUrl: accounturl,
+      privateKey: accountKey,
+      payload: {
+        contact: contact
+      }
+    })
+  } finally {
+    nonce = ''
+  }
 }
 async function deactivateAccount({ directoryUrl, accountKey }) {
-  getAccountUrlRemoveDirectoryCache = false
-  const accounturl = await getAccountUrl({
-    directoryUrl: directoryUrl,
-    accountKey: accountKey
-  })
-  await apiRequest({
-    apiUrl: accounturl,
-    directoryUrl: directoryUrl,
-    accountUrl: accounturl,
-    privateKey: accountKey,
-    payload: {
-      status: 'deactivated'
-    }
-  })
+  try {
+    getAccountUrlRemoveDirectoryCache = false
+    const accounturl = await getAccountUrl({
+      directoryUrl: directoryUrl,
+      accountKey: accountKey
+    })
+    await apiRequest({
+      apiUrl: accounturl,
+      directoryUrl: directoryUrl,
+      accountUrl: accounturl,
+      privateKey: accountKey,
+      payload: {
+        status: 'deactivated'
+      }
+    })
+  } finally {
+    nonce = ''
+  }
 }
 async function newOrder({ directoryUrl, accountKey, domains, profile, notBefore, notAfter, replaceCertificate }) {
-  const identifiers = domains.map(item => {
-    if (net.isIP(item)) {
+  try {
+    const identifiers = domains.map(item => {
+      if (net.isIP(item)) {
+        return {
+          type: 'ip',
+          value: item
+        }
+      }
       return {
-        type: 'ip',
+        type: 'dns',
         value: item
       }
+    })
+    const payload = {
+      identifiers: identifiers
     }
+    if (profile) {
+      payload.profile = profile
+    }
+    if (notBefore) {
+      payload.notBefore = notBefore
+    }
+    if (notAfter) {
+      payload.notAfter = notAfter
+    }
+    if (replaceCertificate) {
+      const replacecertificateinfo = crypto.getCertificateInfo(replaceCertificate)[0]
+      const replacecertificateidentifier = hexbase64url(replacecertificateinfo.authorityKeyIdentifier) + '.' + hexbase64url(replacecertificateinfo.serialNumber)
+      payload.replaces = replacecertificateidentifier
+    }
+    const res = await apiRequest({
+      apiName: 'newOrder',
+      directoryUrl: directoryUrl,
+      privateKey: accountKey,
+      payload: payload
+    })
     return {
-      type: 'dns',
-      value: item
+      orderUrl: res.locationUrl,
+      orderInfo: res.data
     }
-  })
-  const payload = {
-    identifiers: identifiers
-  }
-  if (profile) {
-    payload.profile = profile
-  }
-  if (notBefore) {
-    payload.notBefore = notBefore
-  }
-  if (notAfter) {
-    payload.notAfter = notAfter
-  }
-  if (replaceCertificate) {
-    const replacecertificateinfo = crypto.getCertificateInfo(replaceCertificate)[0]
-    const replacecertificateidentifier = hexbase64url(replacecertificateinfo.authorityKeyIdentifier) + '.' + hexbase64url(replacecertificateinfo.serialNumber)
-    payload.replaces = replacecertificateidentifier
-  }
-  const res = await apiRequest({
-    apiName: 'newOrder',
-    directoryUrl: directoryUrl,
-    privateKey: accountKey,
-    payload: payload
-  })
-  return {
-    orderUrl: res.locationUrl,
-    orderInfo: res.data
+  } finally {
+    nonce = ''
   }
 }
 async function getOrderInfo(orderUrl) {
@@ -349,17 +377,21 @@ async function getOrderAuthorization(orderUrl) {
   return await Promise.all(promises)
 }
 async function finalizeOrder({ directoryUrl, accountKey, orderUrl, csr }) {
-  const csrout = csr.replace(/-----BEGIN CERTIFICATE REQUEST-----/g, '').replace(/-----END CERTIFICATE REQUEST-----/g, '').replace(/\s/g, '')
-  const orderres = await getOrderInfo(orderUrl)
-  const res = await apiRequest({
-    apiUrl: orderres.finalize,
-    directoryUrl: directoryUrl,
-    privateKey: accountKey,
-    payload: {
-      csr: Buffer.from(csrout, 'base64').toString('base64url')
-    }
-  })
-  return res.retryAfter
+  try {
+    const csrout = csr.replace(/-----BEGIN CERTIFICATE REQUEST-----/g, '').replace(/-----END CERTIFICATE REQUEST-----/g, '').replace(/\s/g, '')
+    const orderres = await getOrderInfo(orderUrl)
+    const res = await apiRequest({
+      apiUrl: orderres.finalize,
+      directoryUrl: directoryUrl,
+      privateKey: accountKey,
+      payload: {
+        csr: Buffer.from(csrout, 'base64').toString('base64url')
+      }
+    })
+    return res.retryAfter
+  } finally {
+    nonce = ''
+  }
 }
 async function getOrderCertificate(orderUrl) {
   const res = await getOrderCertificateEx(orderUrl)
@@ -419,14 +451,18 @@ async function getOrderCertificateEx(orderUrl) {
   }
 }
 async function deactivateAuthorization({ directoryUrl, accountKey, authorizationUrl }) {
-  await apiRequest({
-    apiUrl: authorizationUrl,
-    directoryUrl: directoryUrl,
-    privateKey: accountKey,
-    payload: {
-      status: 'deactivated'
-    }
-  })
+  try {
+    await apiRequest({
+      apiUrl: authorizationUrl,
+      directoryUrl: directoryUrl,
+      privateKey: accountKey,
+      payload: {
+        status: 'deactivated'
+      }
+    })
+  } finally {
+    nonce = ''
+  }
 }
 function getChallengeKeyAuthorization({ challenge, accountKey }) {
   const jwk = nodecrypto.createPublicKey(accountKey).export({
@@ -467,13 +503,17 @@ async function getChallengeKeyAuthorizationEx({ directoryUrl, accountKey, author
   }
 }
 async function respondChallenge({ directoryUrl, accountKey, challengeUrl }) {
-  const res = await apiRequest({
-    apiUrl: challengeUrl,
-    directoryUrl: directoryUrl,
-    privateKey: accountKey,
-    payload: {}
-  })
-  return res.retryAfter
+  try {
+    const res = await apiRequest({
+      apiUrl: challengeUrl,
+      directoryUrl: directoryUrl,
+      privateKey: accountKey,
+      payload: {}
+    })
+    return res.retryAfter
+  } finally {
+    nonce = ''
+  }
 }
 async function getCertificateRenewalInfo({ directoryUrl, certificate }) {
   const directoryres = await getRequest(directoryUrl)
@@ -481,29 +521,33 @@ async function getCertificateRenewalInfo({ directoryUrl, certificate }) {
   return await getRequest(directoryres.renewalInfo + '/' + hexbase64url(certificateinfo.authorityKeyIdentifier) + '.' + hexbase64url(certificateinfo.serialNumber))
 }
 async function revokeCertificate({ directoryUrl, accountKey, certificateKey, certificate, reason }) {
-  const certificateout = crypto.extractCertificates(certificate)[0].replace(/-----BEGIN CERTIFICATE-----/g, '').replace(/-----END CERTIFICATE-----/g, '').replace(/\s/g, '')
-  const payload = {
-    certificate: Buffer.from(certificateout, 'base64').toString('base64url')
-  }
-  if (Number.isInteger(reason)) {
-    payload.reason = reason
-  }
-  if (accountKey) {
-    await apiRequest({
-      apiName: 'revokeCert',
-      directoryUrl: directoryUrl,
-      privateKey: accountKey,
-      payload: payload
-    })
-  }
-  if (certificateKey) {
-    await apiRequest({
-      apiName: 'revokeCert',
-      directoryUrl: directoryUrl,
-      privateKey: certificateKey,
-      payload: payload,
-      jwk: true
-    })
+  try {
+    const certificateout = crypto.extractCertificates(certificate)[0].replace(/-----BEGIN CERTIFICATE-----/g, '').replace(/-----END CERTIFICATE-----/g, '').replace(/\s/g, '')
+    const payload = {
+      certificate: Buffer.from(certificateout, 'base64').toString('base64url')
+    }
+    if (Number.isInteger(reason)) {
+      payload.reason = reason
+    }
+    if (accountKey) {
+      await apiRequest({
+        apiName: 'revokeCert',
+        directoryUrl: directoryUrl,
+        privateKey: accountKey,
+        payload: payload
+      })
+    }
+    if (certificateKey) {
+      await apiRequest({
+        apiName: 'revokeCert',
+        directoryUrl: directoryUrl,
+        privateKey: certificateKey,
+        payload: payload,
+        jwk: true
+      })
+    }
+  } finally {
+    nonce = ''
   }
 }
 module.exports = {
