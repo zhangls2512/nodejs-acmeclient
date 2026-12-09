@@ -1,3 +1,6 @@
+**v2.1.0（2026.12.9）**  
+1.`A` 新增`client`模块  
+2.`U` 优化`README.md`文件中的文本表述  
 **v2.0.0（2026.12.9）**  
 1.`U` `api`模块返回`success`的方法输出参数调整  
 2.`U` `api`模块`finalizeOrder`、`respondChallenge`方法输出参数调整  

@@ -1,0 +1,155 @@
+对象数据结构请参考[RFC8555](https://www.rfc-editor.org/info/rfc8555)、[RFC9773](https://www.rfc-editor.org/info/rfc9773)、[Profiles](https://www.ietf.org/archive/id/draft-ietf-acme-profiles-03.html)。部分方法因无需共享实例私有变量，未放入此模块实例方法中，使用`api`模块即可。
+# 实例初始化输入参数
+|名|类型|必需|说明|
+|---|---|---|---|
+|directoryUrl|string|是|ACME目录URL|
+|accountKey|string|是|账户私钥（pem格式）|
+# 实例方法
+**1.获取ACME目录元数据（可能含有CA服务条款网址、订单支持的profile配置文件名列表）**  
+英文名：getDirectoryMeta `异步`  
+输出参数  
+（1）成功：`object` 目录元数据  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**2.创建账户**  
+英文名：newAccount `异步`  
+输入参数
+|名|类型|必需|说明|
+|---|---|---|---|
+|contact|array|否|联系方式，示例：`['mailto:example@example.com']`|
+|eabMacKey|string|否|绑定外部账户的MAC密钥（此功能未测试，请谨慎使用）|
+|eabKeyId|string|否|绑定外部账户的MAC密钥ID（此功能未测试，请谨慎使用）|
+
+输出参数  
+（1）成功
+|名|类型|必有|说明|
+|---|---|---|---|
+|accountUrl|string|是|账户URL|
+|accountInfo|object|是|账户信息|
+
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**3.获取账户URL**  
+英文名：getAccountUrl `异步`  
+输出参数  
+（1）成功：`string` 账户URL  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**4.获取账户信息**  
+英文名：getAccountInfo `异步`  
+输出参数  
+（1）成功：`object` 账户信息  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**5.更新账户私钥**  
+英文名：updateAccountKey `异步`  
+输入参数：`string` 新账户私钥（pem格式）  
+输出参数  
+（1）成功：无  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**6.更新账户联系方式**  
+英文名：updateAccountContact `异步`  
+输入参数：`array` 新联系方式，示例：`['mailto:example@example.com']`  
+输出参数  
+（1）成功：无  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**7.停用账户**  
+英文名：deactivateAccount `异步`  
+输出参数  
+（1）成功：无  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**8.创建订单**  
+英文名：newOrder `异步`  
+输入参数
+|名|类型|必需|说明|
+|---|---|---|---|
+|domains|array|是|域名、IP地址，示例：`['www.example.com','0.0.0.0','::1']`|
+|profile|string|否|配置文件名|
+|notBefore|date|否|生效时间|
+|notAfter|date|否|过期时间|
+|replaceCertificate|string|否|替代证书（pem格式）|
+
+输出参数  
+（1）成功
+|名|类型|必有|说明|
+|---|---|---|---|
+|orderUrl|string|是|订单URL|
+|orderInfo|object|是|订单信息对象|
+
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**9.完成订单**  
+英文名：finalizeOrder `异步`  
+输入参数
+|名|类型|必需|说明|
+|---|---|---|---|
+|orderUrl|string|是|订单URL|
+|csr|string|是|CSR（pem格式）|
+
+输出参数  
+（1）成功`string` 重试等待时间（单位：秒）或无（无需重试）  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**10.停用授权**  
+英文名：deactivateAuthorization `异步`  
+输入参数：`string` 授权URL（订单信息对象中属性`authorizations`值的元素）  
+输出参数  
+（1）成功：无  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**11.获取挑战验证值（用于验证挑战是否完成的文件内容、DNS解析记录值...）**  
+英文名：getChallengeKeyAuthorization `同步`  
+输入参数：`object` 挑战信息对象（授权信息对象中属性`challenges`值的元素，仅支持`http-01`、`dns-01`、`tls-alpn-01`类型挑战）  
+输出参数：`string`（非`tls-alpn-01`类型挑战）或`Buffer`（`tls-alpn-01`类型挑战） 挑战验证值  
+**12.获取挑战验证值扩展（用于验证挑战是否完成的文件内容、DNS解析记录值...）**  
+英文名：getChallengeKeyAuthorizationEx `异步`  
+输入参数
+|名|类型|必需|说明|
+|---|---|---|---|
+|authorization|object|是|授权信息对象，`api.getOrderAuthorization`方法返回数组的元素|
+|type|string|是|挑战类型，合法值有`http-01`、`dns-01`、`dns-persist-01`、`tls-alpn-01`|
+
+输出参数：`string`（非`tls-alpn-01`类型挑战）或`Buffer`（`tls-alpn-01`类型挑战） 挑战验证值  
+**13.请求CA验证挑战**  
+英文名：respondChallenge `异步`  
+输入参数：`string` 挑战URL（挑战信息对象中属性`url`值）  
+输出参数  
+（1）成功：`string` 重试等待时间（单位：秒）或无（无需重试）  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**14.获取证书ARI续订信息**  
+英文名：getCertificateRenewalInfo `异步`  
+输入参数：`string` 证书（pem格式）  
+输出参数  
+（1）成功：`object` ARI续订信息  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**15.吊销证书**  
+英文名：revokeCertificate `异步`  
+输入参数
+|名|类型|必需|说明|
+|---|---|---|---|
+|certificateKey|string|否|证书私钥（pem格式）|
+|certificate|string|是|证书（pem格式）|
+|reason|number|否|吊销原因数字代码|
+
+输出参数  
+（1）成功：无  
+（2）HTTP(S)请求失败  
+`err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
+`err.response`不存在：`object` `axios`返回的完整错误信息
