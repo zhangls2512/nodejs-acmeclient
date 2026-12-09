@@ -152,4 +152,13 @@
 （1）成功：无  
 （2）HTTP(S)请求失败  
 `err.response`存在：`object` `err.response.data`+`retryAfter`属性（如果`err.response.headers['retry-after']`存在）  
-`err.response`不存在：`object` `axios`返回的完整错误信息
+`err.response`不存在：`object` `axios`返回的完整错误信息  
+**16.验证挑战是否完成**  
+英文名：verify `异步`  
+输入参数
+|名|类型|必需|说明|
+|---|---|---|---|
+|authorization|object|是|授权信息对象，`api.getOrderAuthorization`方法返回数组的元素|
+|type|string|是|挑战类型，合法值有`http-01`、`dns-01`、`tls-alpn-01`、`dns-persist-01`|
+
+输出参数：`boolean` 验证是否通过
