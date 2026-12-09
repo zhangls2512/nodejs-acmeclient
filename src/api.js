@@ -63,45 +63,46 @@ async function apiRequest({ apiUrl, apiName, directoryUrl, privateKey, payload, 
     } else {
       apiurl = directoryres[apiName]
     }
-    const protected = {
+    const protect = {
       alg: alg,
       url: apiurl
     }
     if (jwk) {
-      protected.jwk = nodecrypto.createPublicKey(privateKey).export({
+      protect.jwk = nodecrypto.createPublicKey(privateKey).export({
         format: 'jwk'
       })
     } else {
       if (accountUrl) {
-        protected.kid = accountUrl
+        protect.kid = accountUrl
       } else {
         getAccountUrlRemoveDirectoryCache = false
-        protected.kid = await getAccountUrl({
+        protect.kid = await getAccountUrl({
           directoryUrl: directoryUrl,
           accountKey: privateKey
         })
       }
     }
     if (nonce) {
-      protected.nonce = nonce
-      nonce = ''
+      protect.nonce = nonce
     } else {
       const nonceres = await axios.head(directoryres.newNonce, {
         headers: {
           'User-Agent': pkg.name + '/' + pkg.version
         }
       })
-      protected.nonce = nonceres.headers['replay-nonce']
+      protect.nonce = nonceres.headers['replay-nonce']
     }
-    const encodedprotected = Buffer.from(JSON.stringify(protected)).toString('base64url')
+    const encodedprotect = Buffer.from(JSON.stringify(protect)).toString('base64url')
     const encodedpayload = Buffer.from(JSON.stringify(payload)).toString('base64url')
+    const signature = nodecrypto.sign(sigalg, Buffer.from(encodedprotect + '.' + encodedpayload), {
+      key: privateKey,
+      dsaEncoding: 'ieee-p1363'
+    }).toString('base64url')
+    nonce = ''
     const response = await axios.post(apiurl, {
-      protected: encodedprotected,
+      protected: encodedprotect,
       payload: encodedpayload,
-      signature: nodecrypto.sign(sigalg, Buffer.from(encodedprotected + '.' + encodedpayload), {
-        key: privateKey,
-        dsaEncoding: 'ieee-p1363'
-      }).toString('base64url')
+      signature: signature
     }, {
       headers: {
         'Content-Type': 'application/jose+json',
@@ -150,7 +151,7 @@ async function newAccount({ directoryUrl, accountKey, contact, eabMacKey, eabKey
     }
     if (eabMacKey && eabKeyId) {
       directoryres = await getRequest(directoryUrl)
-      const encodedprotected = Buffer.from(JSON.stringify({
+      const encodedprotect = Buffer.from(JSON.stringify({
         alg: 'HS256',
         kid: eabKeyId,
         url: directoryres.newAccount
@@ -160,9 +161,9 @@ async function newAccount({ directoryUrl, accountKey, contact, eabMacKey, eabKey
       })
       const encodedpayload = Buffer.from(JSON.stringify(jwk)).toString('base64url')
       payload.externalAccountBinding = {
-        protected: encodedprotected,
+        protected: encodedprotect,
         payload: encodedpayload,
-        signature: nodecrypto.createHmac('sha256', Buffer.from(eabMacKey, 'base64')).update(encodedprotected + '.' + encodedpayload).digest('base64url')
+        signature: nodecrypto.createHmac('sha256', Buffer.from(eabMacKey, 'base64')).update(encodedprotect + '.' + encodedpayload).digest('base64url')
       }
     }
     const res = await apiRequest({
@@ -250,7 +251,7 @@ async function updateAccountKey({ directoryUrl, accountKey, newAccountKey }) {
       format: 'jwk'
     })
     directoryres = await getRequest(directoryUrl)
-    const protected = Buffer.from(JSON.stringify({
+    const protect = Buffer.from(JSON.stringify({
       alg: alg,
       jwk: newjwk,
       url: directoryres.keyChange
@@ -270,9 +271,9 @@ async function updateAccountKey({ directoryUrl, accountKey, newAccountKey }) {
       accountUrl: accounturl,
       privateKey: accountKey,
       payload: {
-        protected: protected,
+        protected: protect,
         payload: payload,
-        signature: nodecrypto.sign(sigalg, Buffer.from(protected + '.' + payload), {
+        signature: nodecrypto.sign(sigalg, Buffer.from(protect + '.' + payload), {
           key: newAccountKey,
           dsaEncoding: 'ieee-p1363'
         }).toString('base64url')

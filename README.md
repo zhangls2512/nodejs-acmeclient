@@ -7,7 +7,8 @@ doc/：文档
 src/：源码  
 CHANGELOG.md：更新日志  
 **三、功能**  
-api：ACME  
+api：ACME纯函数模式（模块级并发不安全，即只能同时调用其中一个函数）  
+client：ACME实例模式（实例级并发不安全，即同一实例只能同时调用其中一个方法）  
 crypto：密钥、CSR、证书  
 verify：验证挑战  
 **四、输入、输出参数**  
