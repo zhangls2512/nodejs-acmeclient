@@ -43,7 +43,6 @@ async function verify({ directoryUrl, accountKey, authorization, type }) {
           return true
         }
       }
-      return false
     } else {
       const keyauthorization = api.getChallengeKeyAuthorization({
         challenge: challenge,
@@ -57,20 +56,15 @@ async function verify({ directoryUrl, accountKey, authorization, type }) {
           timeout: 10000,
           maxRedirects: 10
         })
-        if (res.status != 200) {
-          return false
+        if (res.status == 200 && typeof (res.data) == 'string' && res.data.trimEnd() == keyauthorization) {
+          return true
         }
-        if (typeof (res.data) != 'string' || res.data.trimEnd() != keyauthorization) {
-          return false
-        }
-        return true
       }
       if (type == 'dns-01') {
         const txt = await gettxt('_acme-challenge.' + domain)
         if (txt.includes(keyauthorization)) {
           return true
         }
-        return false
       }
       if (type == 'tls-alpn-01') {
         return new Promise((resolve) => {
