@@ -195,8 +195,10 @@ async function getAccountUrl({ directoryUrl, accountKey }) {
     })
     return res.locationUrl
   } finally {
+    if (getAccountUrlRemoveDirectoryCache) {
+      nonce = ''
+    }
     getAccountUrlRemoveDirectoryCache = true
-    nonce = ''
   }
 }
 async function getAccountInfo({ directoryUrl, accountKey }) {
