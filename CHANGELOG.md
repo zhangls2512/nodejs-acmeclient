@@ -1,7 +1,12 @@
+**v2.0.0（2026.12.9）**  
+1.`U` `api`模块返回`success`的方法输出参数调整  
+2.`U` `api`模块`finalizeOrder`、`respondChallenge`方法输出参数调整  
+3.`U` `verify`模块`verify`方法输入、输出参数调整，`type`入参合法值新增`tls-alpn-01`、`dns-persist-01`  
+4.`F` 修复`api`模块`getChallengeKeyAuthorization`、`getChallengeKeyAuthorizationEx`方法`tls-alpn-01`类型挑战输出参数错误  
 **v1.3.3（2026.12.8）**  
 1.`F` 修复`api`模块`getOrderCertificate`方法会异常  
 **v1.3.2（2026.12.7）**  
-1.`F` 修复`api`模块`getOrderCertificateEx`方法返回值`allReady`字段可能错误  
+1.`F` 修复`api`模块`getOrderCertificateEx`方法输出参数`allReady`字段可能错误  
 **v1.3.1（2026.11.24）**  
 1.`U` `api`模块`getOrderCertificateEx`方法`certificates`数组元素对象新增`retryAfter`字段  
 2.`F` `api`模块`updateAccountKey`、`crypto`模块`getCsrInfo`方法未支持`MLDSA`类型密钥  
@@ -10,9 +15,9 @@
 1.`A` `api`模块新增`getOrderCertificateEx`方法  
 2.`U` `api`模块支持`MLDSA`类型密钥  
 **v1.2.3（2026.9.29）**  
-1.`F` 修复`api`模块`getChallengeKeyAuthorizationEx`方法`dns-persist-01`类型挑战返回值错误  
+1.`F` 修复`api`模块`getChallengeKeyAuthorizationEx`方法`dns-persist-01`类型挑战输出参数错误  
 **v1.2.2（2026.9.29）**  
-1.`F` 修复`api`模块`getChallengeKeyAuthorizationEx`方法`dns-persist-01`类型挑战返回值错误  
+1.`F` 修复`api`模块`getChallengeKeyAuthorizationEx`方法`dns-persist-01`类型挑战输出参数错误  
 **v1.2.1（2026.7.14）**  
 1.`F` 修复`api`模块`getChallengeKeyAuthorizationEx`方法文档描述错误  
 **v1.2.0（2026.6.6）**  

@@ -491,7 +491,12 @@ function getChallengeKeyAuthorization({ challenge, accountKey }) {
   if (challenge.type == 'http-01') {
     return keyauthorization
   }
-  return nodecrypto.createHash('sha256').update(keyauthorization).digest('base64url')
+  if (challenge.type == 'dns-01') {
+    return nodecrypto.createHash('sha256').update(keyauthorization).digest('base64url')
+  }
+  if (challenge.type == 'tls-alpn-01') {
+    return nodecrypto.createHash('sha256').update(keyauthorization).digest()
+  }
 }
 async function getChallengeKeyAuthorizationEx({ directoryUrl, accountKey, authorization, type }) {
   const challenge = authorization.challenges.find(challenge => challenge.type == type)

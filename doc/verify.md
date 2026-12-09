@@ -3,11 +3,9 @@
 输入参数
 |名|类型|必需|说明|
 |---|---|---|---|
+|directoryUrl|string|是|ACME目录URL|
 |authorization|object|是|授权信息对象，`api.getOrderAuthorization`方法返回数组的元素|
 |accountKey|string|是|账户私钥|
-|type|string|是|挑战类型，合法值有`http-01`、`dns-01`|
+|type|string|是|挑战类型，合法值有`http-01`、`dns-01`、`tls-alpn-01`、`dns-persist-01`|
 
-成功输出参数  
-（1）验证成功：`boolean` `true`  
-（2）验证失败：`boolean` `false`  
-失败输出参数：`object` `axios`或`dns`返回的完整错误信息
+输出参数：`boolean` 验证是否通过

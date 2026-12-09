@@ -199,7 +199,7 @@
 |challenge|object|是|挑战信息对象（授权信息对象中属性`challenges`值的元素，仅支持`http-01`、`dns-01`、`tls-alpn-01`类型挑战）|
 |accountKey|string|是|账户私钥（pem格式）|
 
-输出参数：`string` 挑战验证值  
+输出参数：`string`（非`tls-alpn-01`类型挑战）或`Buffer`（`tls-alpn-01`类型挑战） 挑战验证值  
 **16.获取挑战验证值扩展（用于验证挑战是否完成的文件内容、DNS解析记录值...）**  
 英文名：getChallengeKeyAuthorizationEx `异步`  
 输入参数
@@ -210,7 +210,7 @@
 |authorization|object|是|授权信息对象，`api.getOrderAuthorization`方法返回数组的元素|
 |type|string|是|挑战类型，合法值有`http-01`、`dns-01`、`dns-persist-01`、`tls-alpn-01`|
 
-输出参数：`string` 挑战验证值  
+输出参数：`string`（非`tls-alpn-01`类型挑战）或`Buffer`（`tls-alpn-01`类型挑战） 挑战验证值  
 **17.请求CA验证挑战**  
 英文名：respondChallenge `异步`  
 输入参数
