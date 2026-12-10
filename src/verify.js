@@ -1,29 +1,10 @@
 const axios = require('axios')
-const dns = require('dns')
 const net = require('net')
 const pkijs = require('pkijs')
 const tls = require('tls')
 const api = require('./api')
+const { gettxt } = require('./util')
 const pkg = require('../package.json')
-async function getcname(domain, count) {
-  if (count > 10) {
-    return domain
-  }
-  try {
-    const cnames = await dns.promises.resolveCname(domain)
-    if (cnames.length > 0) {
-      return await getcname(cnames[0], count + 1)
-    }
-    return domain
-  } catch {
-    return domain
-  }
-}
-async function gettxt(domain) {
-  const finaldomain = await getcname(domain, 1)
-  const txts = await dns.promises.resolveTxt(finaldomain)
-  return txts.flat()
-}
 async function verify({ directoryUrl, accountKey, authorization, type }) {
   try {
     const domain = authorization.identifier.value

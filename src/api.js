@@ -2,10 +2,8 @@ const axios = require('axios')
 const nodecrypto = require('crypto')
 const net = require('net')
 const crypto = require('./crypto')
+const { hexbase64url } = require('./util')
 const pkg = require('../package.json')
-function hexbase64url(data) {
-  return Buffer.from(data, 'hex').toString('base64url')
-}
 let directoryres = null
 let nonce = ''
 let getAccountUrlRemoveDirectoryCache = true
@@ -502,7 +500,10 @@ async function getChallengeKeyAuthorizationEx({ directoryUrl, accountKey, author
     }
     return arr.join(';')
   } else {
-    return getChallengeKeyAuthorization(challenge, accountKey)
+    return getChallengeKeyAuthorization({
+      challenge: challenge,
+      accountKey: accountKey
+    })
   }
 }
 async function respondChallenge({ directoryUrl, accountKey, challengeUrl }) {

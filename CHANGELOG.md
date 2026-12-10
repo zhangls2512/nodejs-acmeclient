@@ -1,3 +1,5 @@
+**v2.1.1（2026.12.10）**  
+1.`F` 修复`api`模块`getChallengeKeyAuthorizationEx`方法非`dns-persist-01`类型挑战会异常  
 **v2.1.0（2026.12.9）**  
 1.`A` 新增`client`模块  
 2.`U` 优化`README.md`文件中的文本表述  
