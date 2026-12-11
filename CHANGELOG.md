@@ -1,3 +1,5 @@
+**v2.1.2（2026.12.11）**  
+1.`F` 修复`client`、`verify`模块`verify`方法`tls-alpn-01`类型挑战验证逻辑未校验证书有效期  
 **v2.1.1（2026.12.10）**  
 1.`F` 修复`api`模块`getChallengeKeyAuthorizationEx`方法非`dns-persist-01`类型挑战会异常  
 **v2.1.0（2026.12.9）**  

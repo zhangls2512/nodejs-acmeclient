@@ -66,6 +66,13 @@ async function verify({ directoryUrl, accountKey, authorization, type }) {
                 resolve(false)
               }
               const certificate = socket.getPeerCertificate()
+              const from = new Date(certificate.valid_from).getTime()
+              const to = new Date(certificate.valid_from).getTime()
+              const now = Date.now()
+              if (from > now || to < now || to < now) {
+                socket.destroy()
+                resolve(false)
+              }
               const isip = net.isIP(domain)
               if (!isip && certificate.subjectaltname != 'DNS:' + domain) {
                 socket.destroy()
